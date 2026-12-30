@@ -69,8 +69,12 @@ def answer_question(
 
     try:
         binding = bind_mod.bind_columns(table, plan.params, settings=cfg)
-    except bind_mod.TableTooLargeError as exc:
-        return _log(logger, started, _refuse(question, plan, language, str(exc)))
+    except bind_mod.TableTooLargeError:
+        reason = (
+            "Ο πίνακας είναι πολύ μεγάλος για να αναλυθεί με ασφάλεια."
+            if language == "el" else "The table is too large to analyse safely."
+        )
+        return _log(logger, started, _refuse(question, plan, language, reason))
 
     overlap = bind_mod.range_overlap(
         binding.observed_range, plan.params.date_from, plan.params.date_to
@@ -183,8 +187,8 @@ def _status(
 _NOTES: dict[BindingNote, tuple[str, str]] = {
     BindingNote.WIDE_NOT_RESHAPED: (
         "Οι στήλες με μετρήσεις είναι πάρα πολλές για να συγκριθούν μαζί· "
-        "παρουσιάζονται χωριστά.",
-        "There are too many measure columns to compare together; they are reported separately.",
+        "δεν εμφανίζονται όλες.",
+        "There are too many measure columns to compare together; not all of them are shown.",
     ),
     BindingNote.NO_TIME: (
         "Αυτό το σύνολο δεδομένων δεν αναλύεται χρονικά.",
