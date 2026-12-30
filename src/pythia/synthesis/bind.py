@@ -28,6 +28,7 @@ from pythia.synthesis.lexicon import (
 )
 from pythia.synthesis.models import (
     Binding,
+    BindingNote,
     CoercedColumn,
     CoercedKind,
     ColumnRole,
@@ -86,7 +87,7 @@ def bind_columns(
         if len(table.rows) * len(measures) <= cfg.synthesis_max_series_rows:
             reshaped = True
         else:
-            notes.append("too many measure columns to reshape; reporting them separately")
+            notes.append(BindingNote.WIDE_NOT_RESHAPED)
 
     return Binding(
         roles=roles, coerced=coerced, dimension=dimension, temporal=temporal,
@@ -381,17 +382,17 @@ def _observed_range(
 def _bind_params(
     params: QueryParams | None, roles: dict[str, ColumnRole], coerced: dict[str, CoercedColumn],
     temporal: str | None, dimension: str | None, observed: tuple[str, str] | None,
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[str], list[BindingNote]]:
     """Bind requested filters to real columns, reporting whatever could not be applied."""
     unbound: list[str] = []
-    notes: list[str] = []
+    notes: list[BindingNote] = []
     if params is None:
         return unbound, notes
 
     if params.date_from or params.date_to:
         if temporal is None:
             unbound.append("date")
-            notes.append("this dataset is not broken down by time")
+            notes.append(BindingNote.NO_TIME)
         elif observed is None:
             unbound.append("date")
     if params.region:
@@ -410,7 +411,7 @@ def _bind_params(
         if holder is None:
             unbound.append("region")
             if dimension is None:
-                notes.append("this dataset is not broken down by region")
+                notes.append(BindingNote.NO_REGION)
     if params.group_by and dimension is None:
         unbound.append("group_by")
     return unbound, notes

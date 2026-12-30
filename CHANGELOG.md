@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A Greek answer no longer shows English limits** (#35). `bind.py` now emits note codes and
+  `answer.py` words them in the answer's language, the names of the filters included.
 - **`/stats` bars drew at full width whatever their value**, because the strict CSP
   (`style-src 'self'`) dropped their inline `style="width:N%"`. They are now SVG rects, and a
   test fails on any inline `style` or `<style>` in a template. The `<style>` htmx injects is

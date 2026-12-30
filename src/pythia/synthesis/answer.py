@@ -31,6 +31,7 @@ from pythia.synthesis.models import (
     Answer,
     AnswerStatus,
     Binding,
+    BindingNote,
     ColumnRole,
     FactTable,
     Footer,
@@ -178,6 +179,27 @@ def _status(
     return AnswerStatus.PARTIAL if limited else AnswerStatus.ANSWERED
 
 
+#: The Greek and the English wording of each note.
+_NOTES: dict[BindingNote, tuple[str, str]] = {
+    BindingNote.WIDE_NOT_RESHAPED: (
+        "Οι στήλες με μετρήσεις είναι πάρα πολλές για να συγκριθούν μαζί· "
+        "παρουσιάζονται χωριστά.",
+        "There are too many measure columns to compare together; they are reported separately.",
+    ),
+    BindingNote.NO_TIME: (
+        "Αυτό το σύνολο δεδομένων δεν αναλύεται χρονικά.",
+        "This dataset is not broken down by time.",
+    ),
+    BindingNote.NO_REGION: (
+        "Αυτό το σύνολο δεδομένων δεν αναλύεται ανά περιοχή.",
+        "This dataset is not broken down by region.",
+    ),
+}
+
+#: ``Binding.unbound`` holds parameter names, which a Greek reader never typed.
+_FILTERS_EL = {"date": "ημερομηνία", "region": "περιοχή", "group_by": "ομαδοποίηση"}
+
+
 def _caveats(
     table: TableData, binding: Binding, facts: FactTable, overlap: str, language: str
 ) -> list[str]:
@@ -234,12 +256,13 @@ def _caveats(
             "were grouped."
         )
     for note in binding.notes:
-        out.append(note)
+        out.append(_NOTES[note][0 if el else 1])
     for unbound in binding.unbound:
+        name = _FILTERS_EL.get(unbound, unbound) if el else unbound
         out.append(
-            f"Το φίλτρο «{unbound}» δεν μπόρεσε να εφαρμοστεί σε αυτό το σύνολο δεδομένων."
+            f"Το φίλτρο «{name}» δεν μπόρεσε να εφαρμοστεί σε αυτό το σύνολο δεδομένων."
             if el else
-            f"The '{unbound}' filter could not be applied to this dataset."
+            f"The '{name}' filter could not be applied to this dataset."
         )
     return out
 
