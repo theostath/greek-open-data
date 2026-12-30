@@ -78,6 +78,14 @@ class ChartKind(StrEnum):
     GROUPED_BAR = "grouped_bar"
 
 
+class BindingNote(StrEnum):
+    """What binding could not do. A code, not prose: ``answer.py`` words it per language."""
+
+    WIDE_NOT_RESHAPED = "wide_not_reshaped"
+    NO_TIME = "no_time"
+    NO_REGION = "no_region"
+
+
 class CoercedKind(StrEnum):
     """What a column's cells parsed as, after explicit Phase 6 coercion."""
 
@@ -128,7 +136,7 @@ class Binding:
     observed_range: tuple[str, str] | None = None
     merged_variants: dict[str, list[str]] = field(default_factory=dict)
     constant_columns: dict[str, str] = field(default_factory=dict)  # footer context, not dims
-    notes: list[str] = field(default_factory=list)
+    notes: list[BindingNote] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
