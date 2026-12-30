@@ -63,3 +63,17 @@ def test_the_progress_fragment_still_polls_and_the_result_still_does_not() -> No
     """The polling contract, restated against the redesigned markup."""
     assert 'hx-trigger="every 1s"' in _markup(TEMPLATES / "partials/_progress.html")
     assert "hx-trigger" not in _markup(TEMPLATES / "partials/_result.html")
+
+
+def test_the_chart_keeps_its_text_apart() -> None:
+    """Issue #36: the axis name was drawn over the caveat, and cut off at the left edge.
+
+    The caption above the plot carries the title and the caveat, so the canvas must not draw
+    them again; the axis name starts at the axis instead of being centred on it.
+    """
+    script = (Path(__file__).parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    override = script[script.index("if (option.title)"):]
+    override = override[:override.index("}\n")]
+
+    assert "title: { show: false }" in override
+    assert 'yAxis: { nameTextStyle: { align: "left" } }' in override
