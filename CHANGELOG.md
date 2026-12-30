@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A chart no longer cuts off the name of its vertical axis** (#36), and a test keeps the caveat
+  in the caption above the plot instead of under that name.
 - **`/stats` bars drew at full width whatever their value**, because the strict CSP
   (`style-src 'self'`) dropped their inline `style="width:N%"`. They are now SVG rects, and a
   test fails on any inline `style` or `<style>` in a template. The `<style>` htmx injects is
