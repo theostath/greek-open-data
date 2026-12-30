@@ -153,7 +153,12 @@
         // already carries the title and caveat, so the canvas copy is hidden rather than
         // printed twice, and the plot reclaims the space it held. No value is touched.
         if (option.title) {
-          chart.setOption({ title: { show: false }, grid: { top: 28 } });
+          chart.setOption({
+            title: { show: false },
+            grid: { top: 28 },
+            // Centred on the axis, a long name would be cut off at the canvas's left edge.
+            yAxis: { nameTextStyle: { align: "left" } },
+          });
         }
         // On a narrow column ECharts drops overlapping category labels, so on a phone a bar
         // could lose its name. A short category axis keeps every label, angled to fit.
