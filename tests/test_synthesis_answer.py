@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
+from config import Settings
 from tests.synthesis_fixtures import (
     asylum_table,
     index_table,
@@ -14,6 +17,7 @@ from tests.synthesis_fixtures import (
 from pythia.access.models import (
     MalformedPayloadError,
     ResourceUnavailableError,
+    TableData,
     UnsupportedResourceError,
 )
 from pythia.llm import FakeLLM
@@ -171,3 +175,43 @@ def test_log_never_contains_a_cell_value(caplog: pytest.LogCaptureFixture) -> No
     combined = " ".join(record.getMessage() + str(record.__dict__) for record in caplog.records)
     assert "ΑΙΓΥΠΤΟΣ" not in combined
     assert "7547" not in combined
+
+
+ALL_FILTERS = QueryParams(
+    date_from="2025-01-01", date_to="2025-12-31", region="Κρήτη", group_by="νομός"
+)
+NO_BREAKDOWN = [("Πλήθος", "number")], [{"Πλήθος": n} for n in ("5", "7", "9")]
+
+
+def many_measures() -> tuple[TableData, Settings]:
+    """A table with too many measure columns to reshape under a small row ceiling."""
+    columns = [("Νομός", "text"), ("Άνδρες", "number"), ("Γυναίκες", "number")]
+    names = [name for name, _ in columns]
+    rows = [
+        dict(zip(names, values, strict=True))
+        for values in (("Αττική", "5", "8"), ("Κρήτη", "7", "3"), ("Ήπειρος", "9", "4"))
+    ]
+    return table(columns, rows), Settings(synthesis_max_series_rows=3)
+
+
+def test_no_caveat_of_a_greek_answer_is_english() -> None:
+    """Issue #35: three notes and the filter names reached Greek readers in English."""
+    unfiltered = answer_question("Πόσα;", plan(params=ALL_FILTERS), table(*NO_BREAKDOWN))
+    wide, settings = many_measures()
+    reshaped = answer_question("Πόσοι;", plan(), wide, settings=settings)
+
+    caveats = [*unfiltered.caveats, *reshaped.caveats]
+    assert len(unfiltered.caveats) >= 5, "two notes and three filters that did not apply"
+    assert reshaped.caveats, "the columns that were not reshaped are stated"
+    assert [text for text in caveats if re.search(r"[A-Za-z]", text)] == []
+
+
+def test_the_same_caveats_are_english_in_an_english_answer() -> None:
+    """Localising must not lose the English wording."""
+    answer = answer_question(
+        "How many?", plan(params=ALL_FILTERS, language="en"), table(*NO_BREAKDOWN)
+    )
+
+    assert "This dataset is not broken down by time." in answer.caveats
+    assert "This dataset is not broken down by region." in answer.caveats
+    assert [text for text in answer.caveats if re.search(r"[Α-Ωα-ω]", text)] == []
