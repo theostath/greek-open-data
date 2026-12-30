@@ -215,3 +215,25 @@ def test_the_same_caveats_are_english_in_an_english_answer() -> None:
     assert "This dataset is not broken down by time." in answer.caveats
     assert "This dataset is not broken down by region." in answer.caveats
     assert [text for text in answer.caveats if re.search(r"[Α-Ωα-ω]", text)] == []
+
+
+@pytest.mark.parametrize("limit", ["synthesis_max_columns", "synthesis_max_cells"])
+def test_a_table_that_is_too_large_is_refused_in_the_readers_language(limit: str) -> None:
+    """The exception's own English text used to be the whole Greek answer."""
+    wide, _ = many_measures()
+    settings = Settings(**{limit: 1})
+
+    greek = answer_question("Πόσοι;", plan(), wide, settings=settings)
+    english = answer_question("How many?", plan(language="en"), wide, settings=settings)
+
+    assert greek.status is english.status is AnswerStatus.REFUSED
+    assert not re.search(r"[A-Za-z]", greek.text)
+    assert not re.search(r"[Α-Ωα-ω]", english.text)
+
+
+def test_the_note_on_a_wide_table_does_not_promise_every_column() -> None:
+    """Only one measure is reported, so the note must not say that all of them are."""
+    wide, settings = many_measures()
+    answer = answer_question("How many?", plan(language="en"), wide, settings=settings)
+
+    assert any("not all of them are shown" in caveat for caveat in answer.caveats)
